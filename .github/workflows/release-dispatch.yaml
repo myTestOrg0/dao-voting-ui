@@ -1,0 +1,23 @@
+# TEST ONLY. Release through workflow_dispatch, as in the README of the central repository.
+name: Release dispatch (test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable release tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: myTestOrg0/actions/.github/workflows/k8s-build-push-harbor.yml@sockettest/release-full
+    with:
+      target: prod
+      tag: ${{ inputs.tag }}
+      harbor_project: test-project
+      image: test-image
+    secrets: inherit

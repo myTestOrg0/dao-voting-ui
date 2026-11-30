@@ -1,0 +1,58 @@
+# TEST ONLY. Legacy release scheme from the README of the central repository, step 2.
+name: triggered_release
+
+on:
+  workflow_run:
+    workflows:
+      - Run_on_release
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  release-tag:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'release' }}
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Download release tag
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: production-release-tag
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/release-artifact
+
+      - name: Validate release tag
+        id: release
+        shell: bash
+        env:
+          TAG_FILE: ${{ runner.temp }}/release-artifact/release_tag.txt
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$TAG_FILE" || -L "$TAG_FILE" ]]; then
+            echo "::error::Release tag artifact is not a regular file"
+            exit 1
+          fi
+          mapfile -t lines < "$TAG_FILE"
+          if [[ "${#lines[@]}" -ne 1 || ! "${lines[0]}" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag artifact must contain exactly one stable SemVer tag"
+            exit 1
+          fi
+          echo "tag=${lines[0]}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release-tag
+    permissions:
+      contents: read
+    uses: myTestOrg0/actions/.github/workflows/k8s-build-push-harbor.yml@sockettest/release-full
+    with:
+      target: prod
+      tag: ${{ needs.release-tag.outputs.tag }}
+      harbor_project: test-project
+      image: test-image
+    secrets: inherit
