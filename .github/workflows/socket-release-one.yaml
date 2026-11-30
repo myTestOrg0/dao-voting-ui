@@ -3,6 +3,11 @@
 name: Socket release simulation, one scenario (test)
 
 on:
+  push:
+    branches:
+      - sockettest/release-scan
+    paths:
+      - .github/workflows/socket-release-one.yaml
   workflow_dispatch:
     inputs:
       ref:
@@ -19,8 +24,8 @@ jobs:
   release:
     uses: myTestOrg0/actions/.github/workflows/socket-release-chain-test.yml@sockettest/release-scan
     with:
-      ref: ${{ inputs.ref }}
-      target: ${{ inputs.target }}
+      ref: ${{ inputs.ref || 'develop' }}
+      target: ${{ inputs.target || 'dev' }}
       with_key: true
     secrets:
       SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
