@@ -1,0 +1,26 @@
+# TEST ONLY. One simulated release through the central workflow copy.
+
+name: Socket release simulation, one scenario (test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: myTestOrg0/actions/.github/workflows/socket-release-chain-test.yml@sockettest/release-scan
+    with:
+      ref: ${{ inputs.ref }}
+      target: ${{ inputs.target }}
+      with_key: true
+    secrets:
+      SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
